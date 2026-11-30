@@ -1,0 +1,55 @@
+global:
+  scrape_interval: 30s
+  evaluation_interval: 30s
+  external_labels:
+    cluster: gcp-metrics
+    env: lab
+
+rule_files:
+  - /etc/prometheus/rules/*.yml
+
+# Late samples from the Pi WAL are accepted for two hours.
+# A clean replay is in order; this window covers overlap and clock skew.
+storage:
+  tsdb:
+    out_of_order_time_window: 2h
+
+alerting:
+  alertmanagers:
+    - static_configs:
+        - targets: ["alertmanager:9093"]
+
+scrape_configs:
+  - job_name: prometheus
+    static_configs:
+      - targets: ["localhost:9090"]
+        labels:
+          site: gcp-central
+    metric_relabel_configs:
+      - source_labels: [__name__]
+        regex: 'up|process_resident_memory_bytes|prometheus_tsdb_head_series|prometheus_tsdb_out_of_order_samples_total|prometheus_rule_evaluation_failures_total|prometheus_notifications_errors_total|prometheus_config_last_reload_successful|prometheus_api_remote_write_.+'
+        action: keep
+
+  - job_name: alertmanager
+    static_configs:
+      - targets: ["alertmanager:9093"]
+        labels:
+          site: gcp-central
+    metric_relabel_configs:
+      - source_labels: [__name__]
+        regex: 'up|alertmanager_alerts|alertmanager_notifications_failed_total|process_resident_memory_bytes'
+        action: keep
+
+  - job_name: node
+    static_configs:
+      - targets: ["node-exporter:9100"]
+        labels:
+          site: gcp-central
+          role: metrics
+    metric_relabel_configs:
+      - source_labels: [__name__]
+        regex: 'up|node_cpu_seconds_total|node_memory_MemAvailable_bytes|node_memory_MemTotal_bytes|node_filesystem_avail_bytes|node_filesystem_size_bytes|node_filesystem_readonly|node_load1|node_uname_info'
+        action: keep
+      - source_labels: [fstype]
+        regex: 'tmpfs|overlay|squashfs|ramfs|devtmpfs|autofs'
+        action: drop

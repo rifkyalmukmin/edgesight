@@ -1,0 +1,82 @@
+name: edgesight-observe
+
+services:
+  loki:
+    image: grafana/loki:3.7.10
+    restart: unless-stopped
+    command: ["-config.file=/etc/loki/loki.yml"]
+    environment:
+      GOMAXPROCS: "1"
+      GOMEMLIMIT: "320MiB"
+    volumes:
+      - ./loki/loki.yml:/etc/loki/loki.yml:ro
+      - loki-data:/loki
+    mem_limit: 360m
+    logging: &jsonlog
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  grafana:
+    image: grafana/grafana-oss:13.3.2
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      GF_SECURITY_ADMIN_USER: ${GRAFANA_ADMIN_USER:-admin}
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD}
+      GF_USERS_ALLOW_SIGN_UP: "false"
+      GF_AUTH_ANONYMOUS_ENABLED: "false"
+      GF_SERVER_ROOT_URL: https://${OBSERVE_DOMAIN}
+      GF_ANALYTICS_REPORTING_ENABLED: "false"
+      GF_ANALYTICS_CHECK_FOR_UPDATES: "false"
+      GF_SERVER_ENABLE_GZIP: "true"
+      PROM_URL: https://${METRICS_DOMAIN}
+      PROM_VIEWER_USER: ${PROM_VIEWER_USER}
+      PROM_VIEWER_PASSWORD: ${PROM_VIEWER_PASSWORD}
+    volumes:
+      - grafana-data:/var/lib/grafana
+      - ./grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./grafana/dashboards:/var/lib/grafana/dashboards:ro
+    mem_limit: 280m
+    depends_on:
+      - loki
+    logging: *jsonlog
+
+  caddy:
+    image: caddy:2.10-alpine
+    restart: unless-stopped
+    entrypoint: ["/bin/sh", "/entrypoint.sh"]
+    env_file: .env
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./caddy/entrypoint.sh:/entrypoint.sh:ro
+      - caddy-data:/data
+      - caddy-config:/config
+    mem_limit: 48m
+    logging: *jsonlog
+
+  duckdns:
+    image: alpine:3.21
+    restart: unless-stopped
+    environment:
+      DUCKDNS_DOMAIN: ${DUCKDNS_SUBDOMAIN}
+      DUCKDNS_TOKEN: ${DUCKDNS_TOKEN}
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - |
+        apk add --no-cache wget >/dev/null
+        while true; do
+          wget -qO- "https://www.duckdns.org/update?domains=$${DUCKDNS_DOMAIN}&token=$${DUCKDNS_TOKEN}&ip=" || true
+          sleep 300
+        done
+    mem_limit: 24m
+    logging: *jsonlog
+
+volumes:
+  loki-data:
+  grafana-data:
+  caddy-data:
+  caddy-config:

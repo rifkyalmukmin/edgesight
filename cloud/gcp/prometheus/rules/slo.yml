@@ -1,0 +1,236 @@
+# Availability SLO: 99.5% of POST /checkout requests are not 5xx, over 30 days.
+# Error-budget ratio: 0.005.
+# Burn rates follow the SRE workbook multi-window method:
+#   14.4 x budget = 2% of the 30-day budget in 1 hour
+#   6 x budget    = 5% of the budget in 6 hours
+#   3 x budget    = 10% of the budget in 1 day
+#   1 x budget    = 10% of the budget in 3 days
+#
+# Latency SLO: 95% of POST /checkout requests finish in 400ms.
+# Budget ratio: 0.05. Fast-burn threshold is 14.4 * 0.05 = 0.72.
+#
+# Demo alerts are a second group. They exist so a live review can see a page
+# within a few minutes. They are not the production policy.
+
+groups:
+  - name: edgesight-sli
+    interval: 1m
+    rules:
+      - record: slo:checkout_error_ratio:ratio_rate5m
+        expr: |
+          sum by (site) (rate(http_server_requests_total{job="checkout-edge",route="/checkout",status_class="5xx"}[5m]))
+          /
+          sum by (site) (rate(http_server_requests_total{job="checkout-edge",route="/checkout"}[5m]))
+      - record: slo:checkout_error_ratio:ratio_rate30m
+        expr: |
+          sum by (site) (rate(http_server_requests_total{job="checkout-edge",route="/checkout",status_class="5xx"}[30m]))
+          /
+          sum by (site) (rate(http_server_requests_total{job="checkout-edge",route="/checkout"}[30m]))
+      - record: slo:checkout_error_ratio:ratio_rate1h
+        expr: |
+          sum by (site) (rate(http_server_requests_total{job="checkout-edge",route="/checkout",status_class="5xx"}[1h]))
+          /
+          sum by (site) (rate(http_server_requests_total{job="checkout-edge",route="/checkout"}[1h]))
+      - record: slo:checkout_error_ratio:ratio_rate2h
+        expr: |
+          sum by (site) (rate(http_server_requests_total{job="checkout-edge",route="/checkout",status_class="5xx"}[2h]))
+          /
+          sum by (site) (rate(http_server_requests_total{job="checkout-edge",route="/checkout"}[2h]))
+      - record: slo:checkout_error_ratio:ratio_rate6h
+        expr: |
+          sum by (site) (rate(http_server_requests_total{job="checkout-edge",route="/checkout",status_class="5xx"}[6h]))
+          /
+          sum by (site) (rate(http_server_requests_total{job="checkout-edge",route="/checkout"}[6h]))
+      - record: slo:checkout_error_ratio:ratio_rate1d
+        expr: |
+          sum by (site) (rate(http_server_requests_total{job="checkout-edge",route="/checkout",status_class="5xx"}[1d]))
+          /
+          sum by (site) (rate(http_server_requests_total{job="checkout-edge",route="/checkout"}[1d]))
+      - record: slo:checkout_error_ratio:ratio_rate3d
+        expr: |
+          sum by (site) (rate(http_server_requests_total{job="checkout-edge",route="/checkout",status_class="5xx"}[3d]))
+          /
+          sum by (site) (rate(http_server_requests_total{job="checkout-edge",route="/checkout"}[3d]))
+
+      - record: slo:checkout_slow_ratio:ratio_rate5m
+        expr: |
+          (
+            sum by (site) (rate(http_server_request_duration_seconds_count{job="checkout-edge",route="/checkout"}[5m]))
+            -
+            sum by (site) (rate(http_server_request_duration_seconds_bucket{job="checkout-edge",route="/checkout",le="0.4"}[5m]))
+          )
+          /
+          sum by (site) (rate(http_server_request_duration_seconds_count{job="checkout-edge",route="/checkout"}[5m]))
+      - record: slo:checkout_slow_ratio:ratio_rate30m
+        expr: |
+          (
+            sum by (site) (rate(http_server_request_duration_seconds_count{job="checkout-edge",route="/checkout"}[30m]))
+            -
+            sum by (site) (rate(http_server_request_duration_seconds_bucket{job="checkout-edge",route="/checkout",le="0.4"}[30m]))
+          )
+          /
+          sum by (site) (rate(http_server_request_duration_seconds_count{job="checkout-edge",route="/checkout"}[30m]))
+      - record: slo:checkout_slow_ratio:ratio_rate1h
+        expr: |
+          (
+            sum by (site) (rate(http_server_request_duration_seconds_count{job="checkout-edge",route="/checkout"}[1h]))
+            -
+            sum by (site) (rate(http_server_request_duration_seconds_bucket{job="checkout-edge",route="/checkout",le="0.4"}[1h]))
+          )
+          /
+          sum by (site) (rate(http_server_request_duration_seconds_count{job="checkout-edge",route="/checkout"}[1h]))
+      - record: slo:checkout_slow_ratio:ratio_rate6h
+        expr: |
+          (
+            sum by (site) (rate(http_server_request_duration_seconds_count{job="checkout-edge",route="/checkout"}[6h]))
+            -
+            sum by (site) (rate(http_server_request_duration_seconds_bucket{job="checkout-edge",route="/checkout",le="0.4"}[6h]))
+          )
+          /
+          sum by (site) (rate(http_server_request_duration_seconds_count{job="checkout-edge",route="/checkout"}[6h]))
+
+  - name: edgesight-burn
+    interval: 1m
+    rules:
+      - alert: CheckoutAvailabilityFastBurn
+        expr: |
+          slo:checkout_error_ratio:ratio_rate1h > (14.4 * 0.005)
+          and
+          slo:checkout_error_ratio:ratio_rate5m > (14.4 * 0.005)
+        for: 2m
+        labels:
+          severity: page
+          slo: availability
+          demo: "false"
+        annotations:
+          summary: Checkout availability is burning the error budget in under an hour
+          description: Site {{ $labels.site }} is above a 7.2% checkout error ratio on both the 5m and 1h windows. This consumes about 2% of the 30-day budget per hour.
+
+      - alert: CheckoutAvailabilitySlowBurn
+        expr: |
+          slo:checkout_error_ratio:ratio_rate6h > (6 * 0.005)
+          and
+          slo:checkout_error_ratio:ratio_rate30m > (6 * 0.005)
+        for: 5m
+        labels:
+          severity: page
+          slo: availability
+          demo: "false"
+        annotations:
+          summary: Checkout availability is burning the error budget over 6 hours
+          description: Site {{ $labels.site }} is above a 3% checkout error ratio on both the 30m and 6h windows.
+
+      - alert: CheckoutAvailabilityTicket1d
+        expr: |
+          slo:checkout_error_ratio:ratio_rate1d > (3 * 0.005)
+          and
+          slo:checkout_error_ratio:ratio_rate2h > (3 * 0.005)
+        for: 15m
+        labels:
+          severity: ticket
+          slo: availability
+          demo: "false"
+        annotations:
+          summary: Checkout error budget is being consumed over a day
+          description: Site {{ $labels.site }} is above a 1.5% checkout error ratio on both the 2h and 1d windows.
+
+      - alert: CheckoutAvailabilityTicket3d
+        expr: |
+          slo:checkout_error_ratio:ratio_rate3d > (1 * 0.005)
+          and
+          slo:checkout_error_ratio:ratio_rate6h > (1 * 0.005)
+        for: 15m
+        labels:
+          severity: ticket
+          slo: availability
+          demo: "false"
+        annotations:
+          summary: Checkout error ratio is above the 30-day budget rate
+          description: Site {{ $labels.site }} has stayed above 0.5% checkout errors across the 6h and 3d windows.
+
+      - alert: CheckoutLatencyFastBurn
+        expr: |
+          slo:checkout_slow_ratio:ratio_rate1h > (14.4 * 0.05)
+          and
+          slo:checkout_slow_ratio:ratio_rate5m > (14.4 * 0.05)
+        for: 2m
+        labels:
+          severity: page
+          slo: latency
+          demo: "false"
+        annotations:
+          summary: Checkout latency is burning the error budget in under an hour
+          description: Site {{ $labels.site }} has more than 72% of checkout requests slower than 400ms on both the 5m and 1h windows.
+
+      - alert: CheckoutLatencySlowBurn
+        expr: |
+          slo:checkout_slow_ratio:ratio_rate6h > (6 * 0.05)
+          and
+          slo:checkout_slow_ratio:ratio_rate30m > (6 * 0.05)
+        for: 5m
+        labels:
+          severity: page
+          slo: latency
+          demo: "false"
+        annotations:
+          summary: Checkout latency is burning the error budget over 6 hours
+          description: Site {{ $labels.site }} has more than 30% of checkout requests slower than 400ms on both the 30m and 6h windows.
+
+      - alert: EdgeTelemetryMissing
+        expr: absent_over_time(up{job="checkout-edge",site="edge-store-01"}[5m])
+        for: 15m
+        labels:
+          severity: page
+          slo: telemetry
+          demo: "false"
+          site: edge-store-01
+        annotations:
+          summary: Edge telemetry from edge-store-01 has stopped arriving
+          description: Central Prometheus has not stored a checkout-edge sample for the staleness window plus 15 minutes. The Pi WAL will try to replay up to about 4 hours. This pages because the availability SLO is blind while the gap lasts.
+
+      - alert: EdgeDiskFullIn24h
+        expr: |
+          predict_linear(node_filesystem_avail_bytes{site="edge-store-01",fstype!~"tmpfs|overlay|squashfs|ramfs"}[6h], 24 * 3600) < 0
+        for: 30m
+        labels:
+          severity: ticket
+          slo: telemetry
+          demo: "false"
+        annotations:
+          summary: Edge disk is predicted to fill within 24 hours
+          description: The WAL and the system disk share the Pi storage. A full disk stops the buffer that covers a WAN outage.
+
+      - alert: Watchdog
+        expr: vector(1)
+        labels:
+          severity: none
+          slo: meta
+          demo: "false"
+        annotations:
+          summary: Alert pipeline heartbeat
+          description: This alert is always firing. Route it to a dead-man's switch, never to the paging channel.
+
+  - name: edgesight-demo
+    interval: 30s
+    rules:
+      - alert: CheckoutAvailabilityDemo
+        expr: slo:checkout_error_ratio:ratio_rate5m > 0.05
+        for: 2m
+        labels:
+          severity: page
+          slo: availability
+          demo: "true"
+        annotations:
+          summary: Demo page for checkout errors above 5 percent
+          description: Live-review rule only. The production page is CheckoutAvailabilityFastBurn, which needs a 7.2% error ratio on both a 5 minute and a 1 hour window.
+
+      - alert: CheckoutLatencyDemo
+        expr: slo:checkout_slow_ratio:ratio_rate5m > 0.20
+        for: 2m
+        labels:
+          severity: page
+          slo: latency
+          demo: "true"
+        annotations:
+          summary: Demo page for checkout requests slower than 400ms
+          description: Live-review rule only. The production page needs more than 72% of requests above 400ms on both a 5 minute and a 1 hour window.

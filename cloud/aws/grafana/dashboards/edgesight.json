@@ -1,0 +1,217 @@
+{
+  "uid": "edgesight-slo",
+  "title": "EdgeSight checkout SLO",
+  "description": "Symptom view for the edge checkout. Refresh stays off so a dashboard left open does not spend the GCP 1 GB monthly egress. Turn refresh on only while you are demoing.",
+  "tags": ["edgesight", "slo"],
+  "schemaVersion": 39,
+  "version": 1,
+  "refresh": "",
+  "timezone": "browser",
+  "time": { "from": "now-6h", "to": "now" },
+  "panels": [
+    {
+      "id": 1,
+      "type": "text",
+      "title": "How to read this",
+      "gridPos": { "h": 5, "w": 24, "x": 0, "y": 0 },
+      "options": {
+        "mode": "markdown",
+        "content": "Availability SLO is **99.5%** of `POST /checkout` without HTTP 5xx. Latency SLO is **95%** under **400ms**. Pages fire on burn rate, not on CPU.\n\nCorrelate one request: copy `trace_id` from the checkout response header or from a log line, then run `{service=\"checkout-edge\"} | json | trace_id=\"PASTE\"`. `trace_id` is not a label.\n\nDemo alerts (`demo=true`) page within a few minutes. Production alerts are the multi-window burn rules."
+      }
+    },
+    {
+      "id": 2,
+      "type": "stat",
+      "title": "Availability, 30d",
+      "gridPos": { "h": 4, "w": 6, "x": 0, "y": 5 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percentunit",
+          "min": 0,
+          "max": 1,
+          "decimals": 2,
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              { "color": "red", "value": null },
+              { "color": "green", "value": 0.995 }
+            ]
+          }
+        }
+      },
+      "options": { "reduceOptions": { "calcs": ["lastNotNull"] }, "colorMode": "background" },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "1 - (sum(increase(http_server_requests_total{job=\"checkout-edge\",route=\"/checkout\",status_class=\"5xx\"}[30d])) / sum(increase(http_server_requests_total{job=\"checkout-edge\",route=\"/checkout\"}[30d])))"
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "type": "stat",
+      "title": "Error budget remaining, 30d",
+      "gridPos": { "h": 4, "w": 6, "x": 6, "y": 5 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percentunit",
+          "min": -1,
+          "max": 1,
+          "decimals": 1,
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              { "color": "red", "value": null },
+              { "color": "yellow", "value": 0 },
+              { "color": "green", "value": 0.2 }
+            ]
+          }
+        }
+      },
+      "options": { "reduceOptions": { "calcs": ["lastNotNull"] }, "colorMode": "background" },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "1 - ((sum(increase(http_server_requests_total{job=\"checkout-edge\",route=\"/checkout\",status_class=\"5xx\"}[30d])) / sum(increase(http_server_requests_total{job=\"checkout-edge\",route=\"/checkout\"}[30d]))) / 0.005)"
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "type": "stat",
+      "title": "Slow requests, 1h",
+      "description": "Share of checkout requests slower than 400ms. The latency budget is 5 percent.",
+      "gridPos": { "h": 4, "w": 6, "x": 12, "y": 5 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percentunit",
+          "min": 0,
+          "max": 1,
+          "decimals": 1,
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              { "color": "green", "value": null },
+              { "color": "yellow", "value": 0.05 },
+              { "color": "red", "value": 0.2 }
+            ]
+          }
+        }
+      },
+      "options": { "reduceOptions": { "calcs": ["lastNotNull"] }, "colorMode": "background" },
+      "targets": [{ "refId": "A", "expr": "slo:checkout_slow_ratio:ratio_rate1h" }]
+    },
+    {
+      "id": 5,
+      "type": "stat",
+      "title": "Fault mode",
+      "gridPos": { "h": 4, "w": 6, "x": 18, "y": 5 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "options": { "reduceOptions": { "calcs": ["lastNotNull"] }, "colorMode": "value" },
+      "targets": [{ "refId": "A", "expr": "checkout_fault_mode", "legendFormat": "{{mode}}" }]
+    },
+    {
+      "id": 6,
+      "type": "timeseries",
+      "title": "Checkout error ratio",
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 9 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percentunit",
+          "min": 0,
+          "max": 1,
+          "custom": { "drawStyle": "line", "fillOpacity": 10 }
+        }
+      },
+      "targets": [
+        { "refId": "A", "expr": "slo:checkout_error_ratio:ratio_rate5m", "legendFormat": "5m {{site}}" }
+      ]
+    },
+    {
+      "id": 7,
+      "type": "timeseries",
+      "title": "Checkout latency p95",
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 9 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "custom": { "drawStyle": "line", "fillOpacity": 10, "thresholdsStyle": { "mode": "line" } },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              { "color": "green", "value": null },
+              { "color": "red", "value": 0.4 }
+            ]
+          }
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "histogram_quantile(0.95, sum by (le, site) (rate(http_server_request_duration_seconds_bucket{job=\"checkout-edge\",route=\"/checkout\"}[5m])))",
+          "legendFormat": "p95 {{site}}"
+        }
+      ]
+    },
+    {
+      "id": 8,
+      "type": "timeseries",
+      "title": "Remote-write lag and backlog",
+      "description": "Lag is measured at the Pi and then shipped. During a WAN cut this series goes stale; read samples_pending on the Pi itself.",
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 17 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "fieldConfig": { "defaults": { "custom": { "drawStyle": "line", "fillOpacity": 10 } } },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "time() - max by (site) (prometheus_remote_storage_queue_highest_sent_timestamp_seconds)",
+          "legendFormat": "lag seconds {{site}}"
+        },
+        {
+          "refId": "B",
+          "expr": "max by (site) (prometheus_remote_storage_samples_pending)",
+          "legendFormat": "samples pending {{site}}"
+        }
+      ]
+    },
+    {
+      "id": 9,
+      "type": "timeseries",
+      "title": "GCP Prometheus memory",
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 17 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "fieldConfig": { "defaults": { "unit": "bytes", "custom": { "drawStyle": "line", "fillOpacity": 10 } } },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "process_resident_memory_bytes{job=\"prometheus\"}",
+          "legendFormat": "prometheus rss"
+        },
+        {
+          "refId": "B",
+          "expr": "prometheus_tsdb_head_series",
+          "legendFormat": "head series"
+        }
+      ]
+    },
+    {
+      "id": 10,
+      "type": "logs",
+      "title": "Checkout logs",
+      "gridPos": { "h": 10, "w": 24, "x": 0, "y": 25 },
+      "datasource": { "type": "loki", "uid": "loki" },
+      "options": { "showTime": true, "wrapLogMessage": true, "sortOrder": "Descending" },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "{service=\"checkout-edge\"} | json"
+        }
+      ]
+    }
+  ]
+}

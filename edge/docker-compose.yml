@@ -1,0 +1,52 @@
+name: edgesight-edge
+
+services:
+  checkout:
+    build: ./checkout
+    image: edgesight-checkout:local
+    container_name: edgesight-checkout
+    restart: unless-stopped
+    init: true
+    env_file: .env
+    environment:
+      SITE: edge-store-01
+      PORT: "8080"
+      LOADGEN_INTERVAL: ${LOADGEN_INTERVAL:-2}
+    ports:
+      - "8080:8080"
+    mem_limit: 64m
+    read_only: true
+    tmpfs:
+      - /tmp
+    logging: &jsonlog
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  alloy:
+    image: grafana/alloy:v1.22.0
+    container_name: edgesight-alloy
+    restart: unless-stopped
+    init: true
+    # Reads the Docker socket and writes the WAL. Cloud services stay unprivileged.
+    user: "0:0"
+    command:
+      - run
+      - --server.http.listen-addr=0.0.0.0:12345
+      - --storage.path=/var/lib/alloy
+      - /etc/alloy/config.alloy
+    env_file: .env
+    volumes:
+      - ./alloy/config.alloy:/etc/alloy/config.alloy:ro
+      - alloy-wal:/var/lib/alloy
+      - /var/run/docker.sock:/var/run/docker.sock
+    ports:
+      - "127.0.0.1:12345:12345"
+    mem_limit: 180m
+    depends_on:
+      - checkout
+    logging: *jsonlog
+
+volumes:
+  alloy-wal:

@@ -1,0 +1,106 @@
+name: edgesight-metrics
+
+services:
+  prometheus:
+    image: prom/prometheus:v3.16.0
+    restart: unless-stopped
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.path=/prometheus
+      - --storage.tsdb.retention.time=15d
+      - --storage.tsdb.retention.size=2GB
+      - --web.enable-remote-write-receiver
+      - --web.enable-lifecycle
+      - --web.external-url=https://${METRICS_DOMAIN}
+    environment:
+      GOMAXPROCS: "1"
+      GOMEMLIMIT: "380MiB"
+    volumes:
+      - ./prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./prometheus/rules:/etc/prometheus/rules:ro
+      - prometheus-data:/prometheus
+    mem_limit: 420m
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:9090/-/healthy"]
+      interval: 30s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+    logging: &jsonlog
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  alertmanager:
+    image: prom/alertmanager:v0.28.1
+    restart: unless-stopped
+    entrypoint: ["/bin/sh", "/entrypoint.sh"]
+    environment:
+      DISCORD_WEBHOOK_URL: ${DISCORD_WEBHOOK_URL:-}
+      HEALTHCHECKS_URL: ${HEALTHCHECKS_URL:-}
+      EXTERNAL_URL: https://${METRICS_DOMAIN}
+    volumes:
+      - ./alertmanager/entrypoint.sh:/entrypoint.sh:ro
+      - alertmanager-data:/alertmanager
+    mem_limit: 48m
+    logging: *jsonlog
+
+  node-exporter:
+    image: prom/node-exporter:v1.9.1
+    restart: unless-stopped
+    command:
+      - --path.rootfs=/host
+      - --collector.disable-defaults
+      - --collector.cpu
+      - --collector.meminfo
+      - --collector.filesystem
+      - --collector.loadavg
+      - --collector.uname
+      - --collector.filesystem.fs-types-exclude=^(tmpfs|overlay|squashfs|ramfs|devtmpfs|autofs)$$
+    volumes:
+      - /:/host:ro,rslave
+    pid: host
+    mem_limit: 32m
+    logging: *jsonlog
+
+  caddy:
+    image: caddy:2.10-alpine
+    restart: unless-stopped
+    entrypoint: ["/bin/sh", "/entrypoint.sh"]
+    env_file: .env
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./caddy/entrypoint.sh:/entrypoint.sh:ro
+      - caddy-data:/data
+      - caddy-config:/config
+    depends_on:
+      prometheus:
+        condition: service_healthy
+    mem_limit: 48m
+    logging: *jsonlog
+
+  duckdns:
+    image: alpine:3.21
+    restart: unless-stopped
+    environment:
+      DUCKDNS_DOMAIN: ${DUCKDNS_SUBDOMAIN}
+      DUCKDNS_TOKEN: ${DUCKDNS_TOKEN}
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - |
+        apk add --no-cache wget >/dev/null
+        while true; do
+          wget -qO- "https://www.duckdns.org/update?domains=$${DUCKDNS_DOMAIN}&token=$${DUCKDNS_TOKEN}&ip=" || true
+          sleep 300
+        done
+    mem_limit: 24m
+    logging: *jsonlog
+
+volumes:
+  prometheus-data:
+  alertmanager-data:
+  caddy-data:
+  caddy-config:

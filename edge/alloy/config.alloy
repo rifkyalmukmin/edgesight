@@ -1,0 +1,156 @@
+// Edge collector for one store site.
+// Pull stays on the Pi. Push crosses the NAT to the two cloud tiers.
+
+prometheus.exporter.unix "host" {
+	include_exporter_metrics = false
+	disable_collectors       = ["ipvs", "btrfs", "infiniband", "xfs", "zfs", "nfs", "nfsd", "fibrechannel", "powersupplyclass", "rapl", "selinux", "tapestats"]
+}
+
+prometheus.scrape "host" {
+	targets         = prometheus.exporter.unix.host.targets
+	job_name        = "node"
+	scrape_interval = "30s"
+	scrape_timeout  = "10s"
+	forward_to      = [prometheus.relabel.keep.receiver]
+}
+
+prometheus.scrape "checkout" {
+	targets = [{
+		__address__ = "checkout:8080",
+	}]
+	job_name        = "checkout-edge"
+	metrics_path    = "/metrics"
+	scrape_interval = "30s"
+	scrape_timeout  = "10s"
+	forward_to      = [prometheus.relabel.keep.receiver]
+}
+
+prometheus.scrape "alloy" {
+	targets = [{
+		__address__ = "127.0.0.1:12345",
+	}]
+	job_name        = "alloy"
+	scrape_interval = "30s"
+	scrape_timeout  = "10s"
+	forward_to      = [prometheus.relabel.keep.receiver]
+}
+
+prometheus.relabel "keep" {
+	forward_to = [prometheus.remote_write.gcp.receiver]
+
+	rule {
+		source_labels = ["__name__"]
+		regex         = "up|http_server_requests_total|http_server_request_duration_seconds_.+|checkout_fault_mode|node_cpu_seconds_total|node_memory_MemAvailable_bytes|node_memory_MemTotal_bytes|node_filesystem_avail_bytes|node_filesystem_size_bytes|node_filesystem_readonly|node_load1|node_network_receive_bytes_total|node_network_transmit_bytes_total|node_uname_info|prometheus_remote_storage_samples_pending|prometheus_remote_storage_samples_failed_total|prometheus_remote_storage_samples_retries_total|prometheus_remote_storage_samples_dropped_total|prometheus_remote_storage_queue_highest_sent_timestamp_seconds|prometheus_remote_write_wal_samples_appended_total|prometheus_remote_write_wal_storage_active_series"
+		action        = "keep"
+	}
+
+	rule {
+		source_labels = ["fstype"]
+		regex         = "tmpfs|overlay|squashfs|ramfs|devtmpfs|autofs|cgroup2?|debugfs|tracefs|proc|sysfs|devpts"
+		action        = "drop"
+	}
+
+	rule {
+		source_labels = ["mountpoint"]
+		regex         = "/var/lib/docker/.+|/run/.+|/sys/.+"
+		action        = "drop"
+	}
+
+	rule {
+		source_labels = ["device"]
+		regex         = "veth.+|docker.+|br-.+"
+		action        = "drop"
+	}
+}
+
+prometheus.remote_write "gcp" {
+	endpoint {
+		name = "gcp"
+		url  = sys.env("PROM_REMOTE_WRITE_URL")
+
+		basic_auth {
+			username = sys.env("PROM_INGEST_USER")
+			password = sys.env("PROM_INGEST_PASSWORD")
+		}
+
+		queue_config {
+			capacity             = 2500
+			min_shards           = 1
+			max_shards           = 3
+			max_samples_per_send = 500
+			batch_send_deadline  = "5s"
+			min_backoff          = "1s"
+			max_backoff          = "30s"
+		}
+	}
+
+	external_labels = {
+		site = "edge-store-01",
+		env  = "lab",
+	}
+
+	// A home-internet outage shorter than max_keepalive_time is replayed.
+	// Truncation can still drop unsent segments; 4h is the design target, not a guarantee.
+	wal {
+		min_keepalive_time = "5m"
+		max_keepalive_time = "4h"
+		truncate_frequency = "4h"
+	}
+}
+
+discovery.docker "linux" {
+	host = "unix:///var/run/docker.sock"
+}
+
+discovery.relabel "checkout_logs" {
+	targets = discovery.docker.linux.targets
+
+	rule {
+		source_labels = ["__meta_docker_container_name"]
+		regex         = "/edgesight-checkout"
+		action        = "keep"
+	}
+}
+
+loki.source.docker "checkout" {
+	host       = "unix:///var/run/docker.sock"
+	targets    = discovery.relabel.checkout_logs.output
+	labels     = {job = "checkout-edge"}
+	forward_to = [loki.process.checkout.receiver]
+}
+
+loki.process "checkout" {
+	forward_to = [loki.write.aws.receiver]
+
+	stage.json {
+		expressions = {
+			level = "level",
+		}
+		drop_malformed = true
+	}
+
+	stage.labels {
+		values = {
+			level = "",
+		}
+	}
+
+	stage.static_labels {
+		values = {
+			site    = "edge-store-01",
+			env     = "lab",
+			service = "checkout-edge",
+		}
+	}
+}
+
+loki.write "aws" {
+	endpoint {
+		url = sys.env("LOKI_PUSH_URL")
+
+		basic_auth {
+			username = sys.env("LOKI_INGEST_USER")
+			password = sys.env("LOKI_INGEST_PASSWORD")
+		}
+	}
+}

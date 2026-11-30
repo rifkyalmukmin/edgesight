@@ -1,0 +1,26 @@
+name: check
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  rules-and-checkout:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Checkout service
+        run: sh scripts/test-checkout.sh
+      - name: Dashboard JSON
+        run: python3 -m json.tool cloud/aws/grafana/dashboards/edgesight.json >/dev/null
+      - name: Prometheus rules
+        run: |
+          docker run --rm --entrypoint promtool \
+            -v "$PWD/cloud/gcp/prometheus/rules:/rules" \
+            prom/prometheus:v3.16.0 \
+            check rules /rules/slo.yml
+          docker run --rm --entrypoint promtool \
+            -v "$PWD/cloud/gcp/prometheus/rules:/rules" \
+            -v "$PWD/cloud/gcp/prometheus/tests:/tests" \
+            prom/prometheus:v3.16.0 \
+            test rules /tests/slo_test.yml
