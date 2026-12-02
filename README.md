@@ -97,7 +97,7 @@ An SLI measures user harm. An SLO is the target. The error budget is how much ha
 | Ticket 1 d | 1 d and 2 h at 3× | 1.5% | ticket |
 | Ticket 3 d | 3 d and 6 h at 1× | 0.5% | ticket |
 
-`CheckoutAvailabilityDemo` (`demo="true"`) fires when the 5-minute error ratio stays above 5% for 2 minutes, so a live review can see the pipeline in Alertmanager. That receiver has no Discord webhook.
+`CheckoutAvailabilityDemo` (`demo="true"`) fires when the 5-minute error ratio stays above 5% for 2 minutes, so a live review can see the pipeline in Alertmanager. That receiver has no Discord webhook. Each checkout alert carries the Grafana dashboard URL and a LogQL line. Replace `YOURNAME` and paste `X-Trace-Id` over `PASTE`.
 
 `Watchdog` is `vector(1)` and is routed to a dead-man's switch, never to Discord.
 
