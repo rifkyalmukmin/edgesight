@@ -2,7 +2,7 @@ name: edgesight-edge
 
 services:
   prepare-logs:
-    image: alpine:3.21
+    image: alpine:3.21@sha256:bc21487101ae47172509130ee1092cc273a831968d64b617776d1f69c81e42ab
     user: "0:0"
     restart: "no"
     command: ["sh", "-c", "mkdir -p /logs && chown 65534:65534 /logs && chmod 755 /logs"]
@@ -39,7 +39,7 @@ services:
         max-file: "3"
 
   alloy:
-    image: grafana/alloy:v1.22.0
+    image: grafana/alloy:v1.22.0@sha256:9acc2529bc1edb7f5b2bd801dd8334ebc80c158e3a9e5526ecd7c9a273d43189
     container_name: edgesight-alloy
     restart: unless-stopped
     init: true

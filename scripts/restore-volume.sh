@@ -26,6 +26,6 @@ docker volume create "$VOLUME" >/dev/null
 docker run --rm \
   -v "${VOLUME}:/volume" \
   -v "${ARCHIVE_DIR}:/backup:ro" \
-  alpine:3.21 \
+  alpine:3.21@sha256:bc21487101ae47172509130ee1092cc273a831968d64b617776d1f69c81e42ab \
   sh -c 'find /volume -mindepth 1 -delete && tar xzf "/backup/'"${ARCHIVE_NAME}"'" -C /volume'
 echo "restored ${VOLUME} from ${ARCHIVE_NAME}"

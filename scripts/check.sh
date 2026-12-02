@@ -33,31 +33,31 @@ echo "checking prometheus config"
 docker run --rm --entrypoint promtool \
   -v "$ROOT/cloud/gcp/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro" \
   -v "$ROOT/cloud/gcp/prometheus/rules:/etc/prometheus/rules:ro" \
-  prom/prometheus:v3.16.0 \
+  prom/prometheus:v3.16.0@sha256:e04987641b57704f408e31f6373ba4138ecf27cb4a165d24aabb6c38fddd0f06 \
   check config /etc/prometheus/prometheus.yml
 
 echo "checking loki config"
 docker run --rm \
   -v "$ROOT/cloud/aws/loki/loki.yml:/etc/loki/loki.yml:ro" \
-  grafana/loki:3.7.10 \
+  grafana/loki:3.7.10@sha256:b43c257ccfc925d4a50b8717cac61a3b51df8c48d01847936057e5c4075a24a7 \
   -config.file=/etc/loki/loki.yml -verify-config
 
 echo "checking prometheus rules"
 docker run --rm --entrypoint promtool \
   -v "$ROOT/cloud/gcp/prometheus/rules:/rules" \
-  prom/prometheus:v3.16.0 \
+  prom/prometheus:v3.16.0@sha256:e04987641b57704f408e31f6373ba4138ecf27cb4a165d24aabb6c38fddd0f06 \
   check rules /rules/slo.yml
 docker run --rm --entrypoint promtool \
   -v "$ROOT/cloud/gcp/prometheus/rules:/rules" \
   -v "$ROOT/cloud/gcp/prometheus/tests:/tests" \
-  prom/prometheus:v3.16.0 \
+  prom/prometheus:v3.16.0@sha256:e04987641b57704f408e31f6373ba4138ecf27cb4a165d24aabb6c38fddd0f06 \
   test rules /tests/slo_test.yml
 
 echo "checking alloy config"
 docker run --rm \
   -v "$ROOT/edge/alloy:/work" \
   -w /work \
-  grafana/alloy:v1.22.0 \
+  grafana/alloy:v1.22.0@sha256:9acc2529bc1edb7f5b2bd801dd8334ebc80c158e3a9e5526ecd7c9a273d43189 \
   fmt config.alloy >/tmp/edgesight-alloy.fmt
 # fmt prints the file. A second run confirms the formatter accepts it.
 docker run --rm \
@@ -70,7 +70,7 @@ docker run --rm \
   -e SITE=edge-store-01 \
   -e ENV=lab \
   -v "$ROOT/edge/alloy:/etc/alloy:ro" \
-  grafana/alloy:v1.22.0 \
+  grafana/alloy:v1.22.0@sha256:9acc2529bc1edb7f5b2bd801dd8334ebc80c158e3a9e5526ecd7c9a273d43189 \
   validate /etc/alloy/config.alloy
 
 echo "checking caddy and alertmanager config render"
@@ -105,7 +105,7 @@ docker run --rm \
   -e EXTERNAL_URL=https://example-metrics.duckdns.org \
   -v "$ROOT/cloud/gcp/alertmanager/entrypoint.sh:/entrypoint.sh:ro" \
   --entrypoint /bin/sh \
-  prom/alertmanager:v0.28.1 \
+  prom/alertmanager:v0.28.1@sha256:27c475db5fb156cab31d5c18a4251ac7ed567746a2483ff264516437a39b15ba \
   /entrypoint.sh validate
 
 echo "checking volume backup and restore"

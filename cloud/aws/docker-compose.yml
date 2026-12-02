@@ -2,7 +2,7 @@ name: edgesight-observe
 
 services:
   loki:
-    image: grafana/loki:3.7.10
+    image: grafana/loki:3.7.10@sha256:b43c257ccfc925d4a50b8717cac61a3b51df8c48d01847936057e5c4075a24a7
     restart: unless-stopped
     command: ["-config.file=/etc/loki/loki.yml"]
     environment:
@@ -19,7 +19,7 @@ services:
         max-file: "3"
 
   grafana:
-    image: grafana/grafana-oss:13.3.2
+    image: grafana/grafana:13.3.2@sha256:81556409ba48b2b922e0adb69a2511337d8ba7578f11962eefa6149a2d815101
     restart: unless-stopped
     env_file: .env
     environment:
@@ -59,7 +59,7 @@ services:
     logging: *jsonlog
 
   duckdns:
-    image: alpine:3.21
+    image: alpine:3.21@sha256:bc21487101ae47172509130ee1092cc273a831968d64b617776d1f69c81e42ab
     restart: unless-stopped
     environment:
       DUCKDNS_DOMAIN: ${DUCKDNS_SUBDOMAIN}

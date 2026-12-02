@@ -23,6 +23,6 @@ NAME="${VOLUME}-${STAMP}.tar.gz"
 docker run --rm \
   -v "${VOLUME}:/volume:ro" \
   -v "${DEST}:/backup" \
-  alpine:3.21 \
+  alpine:3.21@sha256:bc21487101ae47172509130ee1092cc273a831968d64b617776d1f69c81e42ab \
   tar czf "/backup/${NAME}" -C /volume .
 echo "${DEST}/${NAME}"

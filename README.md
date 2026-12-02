@@ -119,7 +119,7 @@ Rules and tests: [`cloud/gcp/prometheus/rules/slo.yml`](cloud/gcp/prometheus/rul
 | TLS | Caddy + DuckDNS + Let's Encrypt | Home IP is dynamic. No paid domain required |
 | k3s | Laptop only (`cloud/k3s/`) | A 1 GB VM cannot also run a control plane |
 
-Images are pinned and published for `amd64` (GCP, AWS `t3.micro`) and `arm64` (Pi, AWS `t4g.micro`).
+Each image keeps its tag and is also pinned to the multi-arch digest, so a laptop, a Pi, and both VMs resolve the same bytes. Grafana is `grafana/grafana` (OSS). The `grafana/grafana-oss` repository has no `13.3.2` tag.
 
 ---
 
