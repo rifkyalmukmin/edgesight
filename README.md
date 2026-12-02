@@ -276,6 +276,7 @@ Correlate one request: copy `X-Trace-Id` from the checkout response, then in Lok
 | [docs/architecture.md](docs/architecture.md) | Problem, SLI/SLO math, data flow, why the stack is split, self-monitoring |
 | [docs/operations.md](docs/operations.md) | GCP / AWS / Pi build, incident drills, troubleshooting table |
 | [docs/portfolio.md](docs/portfolio.md) | Screenshot list, project story, CV bullets (EN/ID), interview answers |
+| [SECURITY.md](SECURITY.md) | Exposed surfaces, accepted risks, and what is not built yet |
 
 ---
 
