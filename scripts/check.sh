@@ -25,6 +25,7 @@ if [ ! -f edge/.env ]; then cp edge/.env.example edge/.env; EDGE_ENV_CREATED=1; 
 if [ ! -f cloud/gcp/.env ]; then cp cloud/gcp/.env.example cloud/gcp/.env; GCP_ENV_CREATED=1; fi
 if [ ! -f cloud/aws/.env ]; then cp cloud/aws/.env.example cloud/aws/.env; AWS_ENV_CREATED=1; fi
 docker compose -f edge/docker-compose.yml --env-file edge/.env.example config >/dev/null
+docker compose -f edge/docker-compose.yml -f edge/docker-compose.lab.yml --env-file edge/.env.example config >/dev/null
 docker compose -f cloud/gcp/docker-compose.yml --env-file cloud/gcp/.env.example config >/dev/null
 docker compose -f cloud/aws/docker-compose.yml --env-file cloud/aws/.env.example config >/dev/null
 

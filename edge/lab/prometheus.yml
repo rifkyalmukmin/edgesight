@@ -1,0 +1,7 @@
+global:
+  scrape_interval: 30s
+  evaluation_interval: 30s
+
+storage:
+  tsdb:
+    out_of_order_time_window: 2h

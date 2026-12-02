@@ -171,9 +171,22 @@ cd edgesight
 sh scripts/check.sh
 ```
 
-This validates the checkout service, Compose files, Prometheus config, Loki config, 22 recording/alert rules, three `promtool` tests, Alloy 1.22, Caddy, and Alertmanager.
+This validates the checkout service, Compose files, Prometheus config, Loki config, 22 recording/alert rules, three `promtool` tests, Alloy 1.22, Caddy, Alertmanager, and a volume backup round trip.
 
-GitHub Actions runs the checkout test and the rule tests on every push.
+GitHub Actions runs `scripts/check.sh` on every push.
+
+---
+
+## Laptop lab
+
+No Pi and no cloud account. This runs checkout and Alloy on the laptop and points them at a local Prometheus and Loki. It is not the production split.
+
+```bash
+cp edge/.env.example edge/.env
+docker compose -f edge/docker-compose.yml -f edge/docker-compose.lab.yml up -d --build
+```
+
+`http://127.0.0.1:9090` is Prometheus. `http://127.0.0.1:3100` is Loki. Checkout is on `127.0.0.1:8080`. Stop it with `docker compose -f edge/docker-compose.yml -f edge/docker-compose.lab.yml down`.
 
 ---
 

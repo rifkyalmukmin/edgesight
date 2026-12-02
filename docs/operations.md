@@ -173,6 +173,18 @@ curl -s -o /dev/null -w '%{http_code}\n' -u ingest:LOKI_PASSWORD \
 
 Leave the dashboard refresh off. Each refresh is bytes leaving GCP.
 
+## Laptop lab
+
+Checkout and Alloy can run on the laptop before a Pi exists. The lab file adds a local Prometheus and Loki. Those two processes are not the cloud deployment.
+
+```bash
+cp edge/.env.example edge/.env
+docker compose -f edge/docker-compose.yml -f edge/docker-compose.lab.yml up -d --build
+curl -s http://127.0.0.1:8080/health
+```
+
+Prometheus is on `127.0.0.1:9090` and Loki is on `127.0.0.1:3100`. `docker compose -f edge/docker-compose.yml -f edge/docker-compose.lab.yml down` stops it.
+
 ## 3. Raspberry Pi 4
 
 Use Raspberry Pi OS Lite, 64-bit. A 32-bit OS will not run the Arm64 Alloy image cleanly. The Pi in this design has 4 GB.
