@@ -17,6 +17,11 @@ route:
       receiver: heartbeat
       group_wait: 0s
       repeat_interval: 1h
+    - matchers:
+        - demo="true"
+      receiver: demo
+      group_wait: 10s
+      repeat_interval: 1h
 receivers:
   - name: pages
 EOF
@@ -27,6 +32,7 @@ EOF
         send_resolved: true
 EOF
   fi
+  printf '  - name: demo\n'
   printf '  - name: heartbeat\n'
   if [ -n "${HEALTHCHECKS_URL:-}" ]; then
     cat <<EOF

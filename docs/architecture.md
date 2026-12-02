@@ -39,9 +39,9 @@ Availability budget ratio `b = 0.005`.
 
 Latency uses `b = 0.05`, so the fast page is 72% of requests slower than 400ms, and the 6-hour page is 30%.
 
-Demo alerts are a different group. `CheckoutAvailabilityDemo` pages when the 5-minute error ratio stays above 5% for 2 minutes. Say that out loud in a review: the demo rule is how a human sees the pipeline work, and the burn-rate rule is what you would run in production. `promtool test rules` covers the demo page, the quiet success case, and the 1-hour fast burn.
+Demo alerts are a different group. `CheckoutAvailabilityDemo` fires when the 5-minute error ratio stays above 5% for 2 minutes. Say that out loud in a review: the demo rule is how a human sees the pipeline work, and the burn-rate rule is what you would run in production. `promtool test rules` covers the demo page, the quiet success case, and the 1-hour fast burn. Alertmanager sends `demo="true"` to its own receiver, which has no Discord webhook, so a live review does not page the production channel.
 
-`Watchdog` is `vector(1)`. It is always firing. Alertmanager routes `severity="none"` to a dead-man's switch (Healthchecks) and everything else to Discord. Watchdog must not reach Discord, or the project recreates the alert noise it claims to remove.
+`Watchdog` is `vector(1)`. It is always firing. Alertmanager routes `severity="none"` to a dead-man's switch (Healthchecks). Watchdog must not reach Discord, or the project recreates the alert noise it claims to remove.
 
 ## Data flow
 

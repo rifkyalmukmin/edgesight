@@ -52,7 +52,7 @@ The store network is a home NAT. GCP has no route to port 9100 on the Pi. Alloy 
 0.5% is the monthly budget, not an incident threshold. `14.4 * 0.005 = 0.072`. One hour at that rate spends about 2% of the 30-day budget. The 5-minute window has to be over the same line, so a resolved spike does not page.
 
 **Your demo alert fires at 5% in two minutes. Isn't that cheating?**
-It is a second rule group, labeled `demo="true"`, so a review can see Alertmanager, Discord, and the dashboard in one sitting. The production rule is the one `promtool` tests at the one-hour window. I would not ship the demo group to a real pager.
+It is a second rule group, labeled `demo="true"`. A review can see it in Alertmanager and on the dashboard in one sitting. Alertmanager does not send that label to Discord. The production rule is the one `promtool` tests at the one-hour window.
 
 **What happens to samples while the Pi is offline?**
 Alloy writes them to a WAL before it gets a 2xx. `max_keepalive_time` is 4 hours, with the caveat that truncation can drop unsent segments sooner. On restore they are sent with the original timestamps. Prometheus accepts late samples for 2 hours. I measured this with an iptables rule against the GCP address only, so SSH stayed up.
