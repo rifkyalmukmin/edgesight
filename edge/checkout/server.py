@@ -277,7 +277,8 @@ def loadgen() -> None:
 def main() -> None:
     if not TOKEN:
         raise SystemExit("EDGE_TOKEN is required")
-    threading.Thread(target=loadgen, name="loadgen", daemon=True).start()
+    if LOADGEN_INTERVAL > 0:
+        threading.Thread(target=loadgen, name="loadgen", daemon=True).start()
     server = ThreadingHTTPServer(("0.0.0.0", PORT), Handler)
     log("info", "checkout-edge listening", port=PORT, loadgen_interval=LOADGEN_INTERVAL)
     server.serve_forever()

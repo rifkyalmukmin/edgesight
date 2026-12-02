@@ -15,6 +15,8 @@ cleanup() {
 }
 trap cleanup EXIT
 
+python3 "$ROOT/edge/checkout/test_server.py"
+
 EDGE_TOKEN="$TOKEN" PORT="$PORT" LOADGEN_INTERVAL=30 \
   python3 "$ROOT/edge/checkout/server.py" >/tmp/edgesight-checkout.log 2>&1 &
 PID=$!
