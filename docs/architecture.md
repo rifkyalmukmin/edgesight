@@ -163,6 +163,6 @@ Timestamps are UTC in the log lines and in Prometheus. Grafana displays the brow
 
 - Run the whole stack on the Pi. A 4 GB Pi that also runs Prometheus, Loki, and Grafana is no longer an edge.
 - Page on CPU.
-- Put the only copy of a dashboard on the AWS disk. AWS free-plan data is not a long-term store.
+- Put the only copy of a dashboard on the AWS disk. AWS free-plan data is not a long-term store. Prometheus and Loki volumes are archived with the VM stopped; the scripts refuse a live copy.
 - Open port 3000, 3100, 9090, or 9093 in a security group.
 - Spend the GCP egress budget on a 5-second dashboard refresh.

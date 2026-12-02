@@ -107,4 +107,7 @@ docker run --rm \
   prom/alertmanager:v0.28.1 \
   /entrypoint.sh validate
 
+echo "checking volume backup and restore"
+sh "$ROOT/scripts/test-backup-restore.sh"
+
 echo "checks passed"

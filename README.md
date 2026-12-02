@@ -252,6 +252,7 @@ Correlate one request: copy `X-Trace-Id` from the checkout response, then in Lok
 - Alloy reads checkout logs from a shared volume. It does not mount the Docker socket and it does not run as root.
 - Container json logs capped at 10 MB × 3. The checkout log file rotates at 8 MB. Journal on the Pi capped at 100 MB.
 - Grafana dashboard refresh defaults to off so the GCP 1 GB egress cap is not spent by an idle tab.
+- Prometheus and Loki are backed up only while their containers are stopped. `scripts/backup-volume.sh` refuses a live volume. Dashboards stay in git.
 
 ---
 

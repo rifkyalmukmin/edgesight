@@ -336,6 +336,40 @@ kubectl -n edgesight rollout status deploy/prometheus
 
 This proves the rules load under Kubernetes. It does not replace the GCP receiver.
 
+## 6. Backup and restore
+
+Dashboards and rules are in git. Prometheus and Loki are not. Stop the process, archive the volume, then start it again. A copy taken while the process is running is refused, because a live TSDB tar does not restore cleanly.
+
+On the GCP VM:
+
+```bash
+cd ~/EdgeSight/cloud/gcp
+docker compose stop prometheus
+sh ~/EdgeSight/scripts/backup-volume.sh edgesight-metrics_prometheus-data ~/edgesight-backups
+docker compose start prometheus
+```
+
+On the AWS VM:
+
+```bash
+cd ~/EdgeSight/cloud/aws
+docker compose stop loki
+sh ~/EdgeSight/scripts/backup-volume.sh edgesight-observe_loki-data ~/edgesight-backups
+docker compose start loki
+```
+
+Copy the `.tar.gz` off the VM. The disk you just backed up is the disk that can fail.
+
+Restore, after stopping the same service:
+
+```bash
+docker compose stop prometheus
+sh ~/EdgeSight/scripts/restore-volume.sh edgesight-metrics_prometheus-data ~/edgesight-backups/FILE.tar.gz
+docker compose start prometheus
+```
+
+Then query `up`. The series from before the backup should be there. `sh scripts/test-backup-restore.sh` on a laptop does the same round trip against a throwaway volume.
+
 ## Troubleshooting
 
 | What you see | What it usually means |
