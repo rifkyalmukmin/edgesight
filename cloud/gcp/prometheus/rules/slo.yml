@@ -189,22 +189,21 @@ groups:
           logql: '{service="checkout-edge",site="{{ $labels.site }}"} | json | trace_id="PASTE"'
 
       - alert: EdgeTelemetryMissing
-        expr: absent_over_time(up{job="checkout-edge",site="edge-store-01"}[5m])
+        expr: max_over_time(up{job="checkout-edge"}[6h]) unless up{job="checkout-edge"}
         for: 15m
         labels:
           severity: page
           slo: telemetry
           demo: "false"
-          site: edge-store-01
         annotations:
-          summary: Edge telemetry from edge-store-01 has stopped arriving
-          description: Central Prometheus has not stored a checkout-edge sample for the staleness window plus 15 minutes. The Pi WAL will try to replay up to about 4 hours. This pages because the availability SLO is blind while the gap lasts.
+          summary: Edge telemetry from {{ $labels.site }} has stopped arriving
+          description: Central Prometheus has not stored a checkout-edge sample for this site. The Pi WAL will try to replay up to about 4 hours. This pages because the availability SLO is blind while the gap lasts. A site that has never reported, or has been gone for more than 6 hours, is not in this alert.
           dashboard: https://YOURNAME-observe.duckdns.org/d/edgesight-slo
           logql: '{service="checkout-edge",site="{{ $labels.site }}"} | json | trace_id="PASTE"'
 
       - alert: EdgeDiskFullIn24h
         expr: |
-          predict_linear(node_filesystem_avail_bytes{site="edge-store-01",fstype!~"tmpfs|overlay|squashfs|ramfs"}[6h], 24 * 3600) < 0
+          predict_linear(node_filesystem_avail_bytes{site=~"edge-.+",fstype!~"tmpfs|overlay|squashfs|ramfs"}[6h], 24 * 3600) < 0
         for: 30m
         labels:
           severity: ticket
