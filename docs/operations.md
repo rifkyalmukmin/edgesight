@@ -96,7 +96,16 @@ dig +short YOURNAME-metrics.duckdns.org
 curl -4 -fsSL ifconfig.me; echo
 ```
 
-`dig` and `ifconfig.me` must show the same address. Then:
+`dig` and `ifconfig.me` must show the same address.
+
+Caddy in this repo is not the stock image. It includes a rate-limit module, and compiling that module needs more RAM than the VM has. Build it on the laptop, then load it on the VM. GCP is amd64:
+
+```bash
+PLATFORM=linux/amd64 sh scripts/build-caddy.sh
+docker save edgesight-caddy:2.10 | ssh USER@GCP_IP 'docker load'
+```
+
+Then, on the VM:
 
 ```bash
 docker compose up -d
@@ -137,7 +146,14 @@ cp .env.example .env
 
 Set `OBSERVE_DOMAIN`, `DUCKDNS_SUBDOMAIN=YOURNAME-observe`, the Loki ingest password, the Grafana admin password, and the **same** viewer password and metrics domain you used on GCP.
 
-Update DuckDNS from this VM, confirm `dig`, then:
+Update DuckDNS from this VM, confirm `dig`, then load the same custom Caddy image. Use `linux/arm64` for `t4g.micro` and `linux/amd64` for `t3.micro`:
+
+```bash
+PLATFORM=linux/arm64 sh scripts/build-caddy.sh
+docker save edgesight-caddy:2.10 | ssh USER@AWS_IP 'docker load'
+```
+
+On the VM:
 
 ```bash
 docker compose up -d
@@ -327,6 +343,7 @@ This proves the rules load under Kubernetes. It does not replace the GCP receive
 | Caddy logs `timeout` or `connection refused` during ACME | DNS does not point at this VM yet, or port 80 is closed. `dig` from your laptop, then the firewall |
 | Let's Encrypt rate limit | You deleted the `caddy-data` volume and retried too often. Keep that volume |
 | Remote write returns 401 | Ingest password on the Pi and in `cloud/gcp/.env` differ. Restart the GCP Caddy after changing `.env` |
+| Remote write or log push returns 429 | The source IP crossed 300 requests in one minute. Alloy retries. A sustained 429 from one Pi means something other than the collector is posting |
 | Remote write returns 400 with an empty test body | Working. Send real traffic from the Pi |
 | `exec format error` on the Pi or on `t4g.micro` | The image is the wrong architecture, or the Pi OS is 32-bit. Re-pull on the device. Do not `docker save` an image from an Intel laptop onto the Pi |
 | Alloy exits on `sys.env` | A variable in `edge/.env` is missing. `docker compose logs alloy` prints the name |

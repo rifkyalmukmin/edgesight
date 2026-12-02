@@ -122,7 +122,7 @@ k3s is not installed on either free VM. The control plane would take the memory 
 
 ## Remote write, TLS, and replay
 
-Caddy obtains a Let's Encrypt certificate for each DuckDNS name. Prometheus is bound to the Docker network. Port 9090 is not in the cloud firewall.
+Caddy obtains a Let's Encrypt certificate for each DuckDNS name. Prometheus is bound to the Docker network. Port 9090 is not in the cloud firewall. The image is stock Caddy plus `caddy-ratelimit`. Remote write and the Loki push each allow 300 requests per minute per source IP. Grafana and Prometheus queries are not on that limit. Build the image on a laptop; the 1 GB VMs cannot compile it.
 
 Two passwords, on purpose:
 

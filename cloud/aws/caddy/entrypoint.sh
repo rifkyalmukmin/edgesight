@@ -22,6 +22,14 @@ ${OBSERVE_DOMAIN} {
   encode gzip
 
   handle /loki/api/v1/push {
+    rate_limit {
+      zone loki_push {
+        key {remote_host}
+        events 300
+        window 1m
+      }
+      disable_metrics
+    }
     basic_auth {
       ${LOKI_INGEST_USER} ${INGEST_HASH}
     }

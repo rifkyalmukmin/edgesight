@@ -243,6 +243,7 @@ Correlate one request: copy `X-Trace-Id` from the checkout response, then in Lok
 
 - TLS everywhere that leaves the LAN. Let's Encrypt via Caddy.
 - Separate ingest and query credentials.
+- Remote write and Loki push are limited to 300 requests per minute per source IP. A flood gets HTTP 429. Grafana itself is not on that limit.
 - Metric keep-list is allow-by-regex. A new series is dropped until it is added on purpose.
 - Alloy metric WAL `max_keepalive_time` is 4 hours (truncation can drop unsent segments sooner). Prometheus accepts late samples for 2 hours.
 - Loki client disk WAL is experimental in Alloy 1.22, so it is off. Log loss on a long AWS cut is a stated limit. The SLO is computed from metrics.

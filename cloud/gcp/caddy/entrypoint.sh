@@ -25,6 +25,14 @@ ${METRICS_DOMAIN} {
   encode gzip
 
   handle /api/v1/write* {
+    rate_limit {
+      zone remote_write {
+        key {remote_host}
+        events 300
+        window 1m
+      }
+      disable_metrics
+    }
     basic_auth {
       ${PROM_INGEST_USER} ${INGEST_HASH}
     }

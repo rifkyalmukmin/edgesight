@@ -71,6 +71,9 @@ docker run --rm \
   validate /etc/alloy/config.alloy
 
 echo "checking caddy and alertmanager config render"
+if ! docker image inspect edgesight-caddy:2.10 >/dev/null 2>&1; then
+  sh "$ROOT/scripts/build-caddy.sh"
+fi
 docker run --rm \
   -e METRICS_DOMAIN=example-metrics.duckdns.org \
   -e ACME_EMAIL=sre@example.com \
@@ -80,7 +83,7 @@ docker run --rm \
   -e PROM_VIEWER_PASSWORD=secret-viewer \
   -v "$ROOT/cloud/gcp/caddy/entrypoint.sh:/entrypoint.sh:ro" \
   --entrypoint /bin/sh \
-  caddy:2.10-alpine \
+  edgesight-caddy:2.10 \
   /entrypoint.sh validate
 
 docker run --rm \
@@ -90,7 +93,7 @@ docker run --rm \
   -e LOKI_INGEST_PASSWORD=secret-loki \
   -v "$ROOT/cloud/aws/caddy/entrypoint.sh:/entrypoint.sh:ro" \
   --entrypoint /bin/sh \
-  caddy:2.10-alpine \
+  edgesight-caddy:2.10 \
   /entrypoint.sh validate
 
 docker run --rm \
