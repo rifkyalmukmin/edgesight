@@ -200,7 +200,7 @@ sudo systemctl reload ssh
 
 If the second session cannot log in, do not close the working one. Put `PasswordAuthentication yes` back.
 
-Firewall. Docker later bypasses ufw for published container ports. The Pi is still safe only if the home router does not forward ports 22 or 8080. Do not add a port forward.
+Firewall. Docker later bypasses ufw for published container ports. Checkout listens on `127.0.0.1:8080` unless `CHECKOUT_BIND` in `edge/.env` is a LAN address of the Pi. Do not set that to `0.0.0.0`, and do not forward port 8080 on the router. Alloy scrapes the container network, so the published port is only for a human `curl`.
 
 ```bash
 sudo ufw default deny incoming

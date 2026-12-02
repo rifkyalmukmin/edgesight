@@ -27,7 +27,7 @@ services:
       prepare-logs:
         condition: service_completed_successfully
     ports:
-      - "8080:8080"
+      - "${CHECKOUT_BIND:-127.0.0.1}:8080:8080"
     mem_limit: 64m
     read_only: true
     tmpfs:
