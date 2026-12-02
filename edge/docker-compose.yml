@@ -1,6 +1,14 @@
 name: edgesight-edge
 
 services:
+  prepare-logs:
+    image: alpine:3.21
+    user: "0:0"
+    restart: "no"
+    command: ["sh", "-c", "mkdir -p /logs && chown 65534:65534 /logs && chmod 755 /logs"]
+    volumes:
+      - checkout-logs:/logs
+
   checkout:
     build: ./checkout
     image: edgesight-checkout:local
@@ -9,9 +17,15 @@ services:
     init: true
     env_file: .env
     environment:
-      SITE: edge-store-01
+      SITE: ${SITE:-edge-store-01}
       PORT: "8080"
       LOADGEN_INTERVAL: ${LOADGEN_INTERVAL:-2}
+      LOG_PATH: /var/log/edgesight/checkout.log
+    volumes:
+      - checkout-logs:/var/log/edgesight
+    depends_on:
+      prepare-logs:
+        condition: service_completed_successfully
     ports:
       - "8080:8080"
     mem_limit: 64m
@@ -29,8 +43,8 @@ services:
     container_name: edgesight-alloy
     restart: unless-stopped
     init: true
-    # Reads the Docker socket and writes the WAL. Cloud services stay unprivileged.
-    user: "0:0"
+    # Matches the `alloy` user baked into the image. WAL dir is already uid 473.
+    user: "473:473"
     command:
       - run
       - --server.http.listen-addr=0.0.0.0:12345
@@ -40,7 +54,7 @@ services:
     volumes:
       - ./alloy/config.alloy:/etc/alloy/config.alloy:ro
       - alloy-wal:/var/lib/alloy
-      - /var/run/docker.sock:/var/run/docker.sock
+      - checkout-logs:/var/log/edgesight:ro
     ports:
       - "127.0.0.1:12345:12345"
     mem_limit: 180m
@@ -50,3 +64,4 @@ services:
 
 volumes:
   alloy-wal:
+  checkout-logs:

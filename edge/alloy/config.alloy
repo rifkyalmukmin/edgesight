@@ -98,24 +98,14 @@ prometheus.remote_write "gcp" {
 	}
 }
 
-discovery.docker "linux" {
-	host = "unix:///var/run/docker.sock"
+local.file_match "checkout_logs" {
+	path_targets = [{
+		__path__ = "/var/log/edgesight/checkout.log",
+	}]
 }
 
-discovery.relabel "checkout_logs" {
-	targets = discovery.docker.linux.targets
-
-	rule {
-		source_labels = ["__meta_docker_container_name"]
-		regex         = "/edgesight-checkout"
-		action        = "keep"
-	}
-}
-
-loki.source.docker "checkout" {
-	host       = "unix:///var/run/docker.sock"
-	targets    = discovery.relabel.checkout_logs.output
-	labels     = {job = "checkout-edge"}
+loki.source.file "checkout" {
+	targets    = local.file_match.checkout_logs.targets
 	forward_to = [loki.process.checkout.receiver]
 }
 

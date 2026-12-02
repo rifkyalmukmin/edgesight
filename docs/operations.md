@@ -330,7 +330,7 @@ This proves the rules load under Kubernetes. It does not replace the GCP receive
 | Remote write returns 400 with an empty test body | Working. Send real traffic from the Pi |
 | `exec format error` on the Pi or on `t4g.micro` | The image is the wrong architecture, or the Pi OS is 32-bit. Re-pull on the device. Do not `docker save` an image from an Intel laptop onto the Pi |
 | Alloy exits on `sys.env` | A variable in `edge/.env` is missing. `docker compose logs alloy` prints the name |
-| No Loki lines | Container name must be `edgesight-checkout`. `docker ps` and the Alloy log will show the Docker socket being refused if the mount is missing |
+| No Loki lines | Checkout must be writing `/var/log/edgesight/checkout.log`. `prepare-logs` has to finish before checkout starts, and Alloy mounts that volume read-only |
 | Series exist and then vanish after a cut | They were older than `out_of_order_time_window`. Also check `timedatectl` on both ends |
 | Grafana panel says `No data` for 30d on a new install | `increase(...[30d])` is empty until samples exist. Use the 5-minute error-ratio panel first |
 | `CheckoutAvailabilityFastBurn` never fires in a 10-minute demo | It is not supposed to. Show `CheckoutAvailabilityDemo`, then open `slo.yml` and explain the 1-hour window |

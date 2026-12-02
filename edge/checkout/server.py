@@ -20,6 +20,8 @@ SITE = os.environ.get("SITE", "edge-store-01")
 TOKEN = os.environ.get("EDGE_TOKEN", "")
 PORT = int(os.environ.get("PORT", "8080"))
 LOADGEN_INTERVAL = float(os.environ.get("LOADGEN_INTERVAL", "2"))
+LOG_PATH = os.environ.get("LOG_PATH", "")
+_LOG_MAX_BYTES = 8 * 1024 * 1024
 
 # Label text is part of the SLO query. Keep these strings stable.
 BUCKETS = (
@@ -32,6 +34,7 @@ BUCKETS = (
 )
 
 _lock = threading.Lock()
+_log_lock = threading.Lock()
 _counts: dict[tuple[str, str, str], int] = {}
 _hists: dict[tuple[str, str], dict] = {}
 _fault_mode = "off"
@@ -46,7 +49,22 @@ def log(level: str, msg: str, **fields: object) -> None:
         "msg": msg,
     }
     record.update(fields)
-    print(json.dumps(record, separators=(",", ":")), flush=True)
+    line = json.dumps(record, separators=(",", ":"))
+    print(line, flush=True)
+    _append_log_file(line)
+
+
+def _append_log_file(line: str) -> None:
+    if not LOG_PATH:
+        return
+    with _log_lock:
+        try:
+            if os.path.exists(LOG_PATH) and os.path.getsize(LOG_PATH) >= _LOG_MAX_BYTES:
+                os.replace(LOG_PATH, LOG_PATH + ".1")
+            with open(LOG_PATH, "a", encoding="utf-8") as handle:
+                handle.write(line + "\n")
+        except OSError:
+            return
 
 
 def observe(route: str, method: str, status_class: str, duration: float) -> None:
