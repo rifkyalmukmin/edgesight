@@ -350,6 +350,7 @@ This proves the rules load under Kubernetes. It does not replace the GCP receive
 | No Loki lines | Checkout must be writing `/var/log/edgesight/checkout.log`. `prepare-logs` has to finish before checkout starts, and Alloy mounts that volume read-only |
 | Series exist and then vanish after a cut | They were older than `out_of_order_time_window`. Also check `timedatectl` on both ends |
 | Grafana panel says `No data` for 30d on a new install | `increase(...[30d])` is empty until samples exist. Use the 5-minute error-ratio panel first |
+| 30-day availability looks perfect after a crash | Counters reset when checkout restarts. Check `checkout_process_start_timestamp_seconds`. The burn alerts use the 5-minute and 1-hour windows, which refill quickly |
 | `CheckoutAvailabilityFastBurn` never fires in a 10-minute demo | It is not supposed to. Show `CheckoutAvailabilityDemo`, then open `slo.yml` and explain the 1-hour window |
 | Discord is noisy every hour | `Watchdog` or a demo alert is reaching the paging receiver. `severity="none"` and `demo="true"` each have their own route in the entrypoint. Check you did not replace the generated config by hand |
 | GCP bill is not zero | Public IPv4, a non-standard disk, the wrong region, or egress over 1 GB. Billing, Reports, group by SKU |

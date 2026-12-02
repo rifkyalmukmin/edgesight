@@ -47,6 +47,7 @@ printf '%s\n' "$metrics" | grep -q 'http_server_requests_total{route="/checkout"
 printf '%s\n' "$metrics" | grep -q 'le="0.4"'
 printf '%s\n' "$metrics" | grep -q 'le="+Inf"'
 printf '%s\n' "$metrics" | grep -q 'checkout_fault_mode{mode="off"} 1'
+printf '%s\n' "$metrics" | grep -q 'checkout_process_start_timestamp_seconds'
 
 curl -sf -X POST "http://127.0.0.1:${PORT}/admin/fault" \
   -H "X-Edge-Token: ${TOKEN}" \

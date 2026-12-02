@@ -16,13 +16,14 @@
       "gridPos": { "h": 5, "w": 24, "x": 0, "y": 0 },
       "options": {
         "mode": "markdown",
-        "content": "Availability SLO is **99.5%** of `POST /checkout` without HTTP 5xx. Latency SLO is **95%** under **400ms**. Pages fire on burn rate, not on CPU.\n\nCorrelate one request: copy `trace_id` from the checkout response header or from a log line, then run `{service=\"checkout-edge\"} | json | trace_id=\"PASTE\"`. `trace_id` is not a label.\n\nDemo alerts (`demo=true`) page within a few minutes. Production alerts are the multi-window burn rules."
+        "content": "Availability SLO is **99.5%** of `POST /checkout` without HTTP 5xx. Latency SLO is **95%** under **400ms**. Pages fire on burn rate, not on CPU.\n\nThe 30-day panels use counters that live in memory. A checkout restart resets them, so those panels describe the current process, not a full month. Process age is the check. Short-window burn alerts stay valid.\n\nCorrelate one request: copy `trace_id` from the checkout response header or from a log line, then run `{service=\"checkout-edge\"} | json | trace_id=\"PASTE\"`. `trace_id` is not a label.\n\nDemo alerts (`demo=true`) show in Alertmanager within a few minutes and are not sent to Discord. Production alerts are the multi-window burn rules."
       }
     },
     {
       "id": 2,
       "type": "stat",
       "title": "Availability, 30d",
+      "description": "Resets when checkout restarts. This is not 30 days of history after a process start.",
       "gridPos": { "h": 4, "w": 6, "x": 0, "y": 5 },
       "datasource": { "type": "prometheus", "uid": "prometheus" },
       "fieldConfig": {
@@ -52,6 +53,7 @@
       "id": 3,
       "type": "stat",
       "title": "Error budget remaining, 30d",
+      "description": "Same counter reset as availability. A restart makes the remaining budget look full.",
       "gridPos": { "h": 4, "w": 6, "x": 6, "y": 5 },
       "datasource": { "type": "prometheus", "uid": "prometheus" },
       "fieldConfig": {
@@ -210,6 +212,27 @@
         {
           "refId": "A",
           "expr": "{service=\"checkout-edge\"} | json"
+        }
+      ]
+    },
+    {
+      "id": 11,
+      "type": "stat",
+      "title": "Checkout process age",
+      "description": "Counters reset when this drops. The 30-day panels then describe only the new process.",
+      "gridPos": { "h": 4, "w": 6, "x": 0, "y": 35 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "decimals": 0
+        }
+      },
+      "options": { "reduceOptions": { "calcs": ["lastNotNull"] }, "colorMode": "value" },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "time() - max(checkout_process_start_timestamp_seconds)"
         }
       ]
     }

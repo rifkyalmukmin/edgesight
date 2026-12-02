@@ -40,6 +40,7 @@ _log_lock = threading.Lock()
 _counts: dict[tuple[str, str, str], int] = {}
 _hists: dict[tuple[str, str], dict] = {}
 _fault_mode = "off"
+_STARTED = time.time()
 
 
 def log(level: str, msg: str, **fields: object) -> None:
@@ -107,6 +108,8 @@ def render_metrics() -> str:
         "# TYPE http_server_request_duration_seconds histogram",
         "# HELP checkout_fault_mode 1 for the fault mode currently in effect.",
         "# TYPE checkout_fault_mode gauge",
+        "# HELP checkout_process_start_timestamp_seconds Unix time when this process started.",
+        "# TYPE checkout_process_start_timestamp_seconds gauge",
     ]
     for (route, method, status_class), value in sorted(counts.items()):
         lines.append(
@@ -130,6 +133,7 @@ def render_metrics() -> str:
             f"http_server_request_duration_seconds_count{{{base}}} {hist['count']}"
         )
     lines.append(f'checkout_fault_mode{{mode="{mode}"}} 1')
+    lines.append(f"checkout_process_start_timestamp_seconds {_STARTED:.3f}")
     lines.append("")
     return "\n".join(lines)
 

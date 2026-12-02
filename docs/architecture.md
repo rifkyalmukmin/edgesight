@@ -22,6 +22,8 @@ The latency target is a product choice: 400ms is "the payment screen still feels
 
 Client errors (`4xx`) are not availability failures. They are a product signal. Only `5xx` spends the availability budget. A request can spend both the latency budget and the availability budget; the two SLOs are separate promises.
 
+Checkout counters live in the process. A restart sets them back to zero, so the 30-day panels only cover the current process. `checkout_process_start_timestamp_seconds` is that process's start time. Burn-rate alerts use short windows and stay meaningful after a restart.
+
 CPU, memory, and a single container restart are diagnostic charts. They do not page. The one infrastructure page is `EdgeTelemetryMissing`, because while it is firing the availability SLO is blind. It waits 15 minutes so a home Wi-Fi blip does not page. `EdgeDiskFullIn24h` is a ticket: a full SD card destroys the buffer that makes the WAN cut survivable.
 
 ### Burn rates
