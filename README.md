@@ -168,7 +168,7 @@ Needs Python 3.10+ and Docker.
 ```bash
 git clone https://github.com/rifkyalmukmin/edgesight.git
 cd edgesight
-sh scripts/check.sh
+make check
 ```
 
 This validates the checkout service, Compose files, Prometheus config, Loki config, 22 recording/alert rules, three `promtool` tests, Alloy 1.22, Caddy, Alertmanager, and a volume backup round trip.
