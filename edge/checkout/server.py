@@ -9,6 +9,7 @@ code.
 
 from __future__ import annotations
 
+import hmac
 import json
 import os
 import threading
@@ -22,6 +23,7 @@ PORT = int(os.environ.get("PORT", "8080"))
 LOADGEN_INTERVAL = float(os.environ.get("LOADGEN_INTERVAL", "2"))
 LOG_PATH = os.environ.get("LOG_PATH", "")
 _LOG_MAX_BYTES = 8 * 1024 * 1024
+_MAX_BODY = 4096
 
 # Label text is part of the SLO query. Keep these strings stable.
 BUCKETS = (
@@ -176,8 +178,9 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_POST(self) -> None:  # noqa: N802
         path = self.path.split("?", 1)[0]
-        length = int(self.headers.get("Content-Length", "0") or 0)
-        raw = self.rfile.read(length) if length else b""
+        raw = self._read_body()
+        if raw is None:
+            return
         if path == "/admin/fault":
             self._fault(raw)
             return
@@ -187,9 +190,22 @@ class Handler(BaseHTTPRequestHandler):
             return
         self._checkout()
 
+    def _read_body(self) -> bytes | None:
+        raw_length = self.headers.get("Content-Length", "0") or "0"
+        try:
+            length = int(raw_length)
+        except ValueError:
+            self._send(400, b'{"error":"bad content length"}\n', "application/json", None)
+            return None
+        if length < 0 or length > _MAX_BODY:
+            self.close_connection = True
+            self._send(413, b'{"error":"body too large"}\n', "application/json", None)
+            return None
+        return self.rfile.read(length) if length else b""
+
     def _fault(self, raw: bytes) -> None:
         supplied = self.headers.get("X-Edge-Token", "")
-        if not TOKEN or supplied != TOKEN:
+        if not TOKEN or not supplied or not hmac.compare_digest(supplied, TOKEN):
             self._send(401, b'{"error":"unauthorized"}\n', "application/json", None)
             log("warn", "rejected fault change")
             return

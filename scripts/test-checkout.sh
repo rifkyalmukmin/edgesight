@@ -60,4 +60,12 @@ grep -q '"trace_id"' /tmp/edgesight-fail
 unauth=$(curl -s -o /dev/null -w '%{http_code}' -X POST "http://127.0.0.1:${PORT}/admin/fault" --data '{"mode":"off"}')
 test "$unauth" = "401"
 
+wrong=$(curl -s -o /dev/null -w '%{http_code}' -X POST "http://127.0.0.1:${PORT}/admin/fault" \
+  -H 'X-Edge-Token: not-the-token' --data '{"mode":"off"}')
+test "$wrong" = "401"
+
+over=$(curl -s -o /dev/null -w '%{http_code}' -X POST "http://127.0.0.1:${PORT}/checkout" \
+  --data "$(python3 -c 'print("x"*5000)')")
+test "$over" = "413"
+
 echo "checkout service ok"
