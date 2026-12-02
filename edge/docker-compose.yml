@@ -51,6 +51,9 @@ services:
       - --storage.path=/var/lib/alloy
       - /etc/alloy/config.alloy
     env_file: .env
+    environment:
+      SITE: ${SITE:-edge-store-01}
+      ENV: ${ENV:-lab}
     volumes:
       - ./alloy/config.alloy:/etc/alloy/config.alloy:ro
       - alloy-wal:/var/lib/alloy

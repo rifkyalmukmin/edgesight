@@ -66,6 +66,8 @@ docker run --rm \
   -e LOKI_PUSH_URL=https://example.duckdns.org/loki/api/v1/push \
   -e LOKI_INGEST_USER=ingest \
   -e LOKI_INGEST_PASSWORD=secret \
+  -e SITE=edge-store-01 \
+  -e ENV=lab \
   -v "$ROOT/edge/alloy:/etc/alloy:ro" \
   grafana/alloy:v1.22.0 \
   validate /etc/alloy/config.alloy

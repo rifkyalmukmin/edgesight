@@ -141,6 +141,8 @@ Log delivery is at-least-once in memory, with retries. The on-disk Loki WAL in A
 
 Scrape and evaluation are 30 seconds. Remote-write shards are capped at 3. The Alloy keep-list allows the checkout histogram, a handful of host metrics, and the remote-write health metrics. `trace_id`, `order_id`, and `user_id` are not labels. `trace_id` is a field in the JSON log line. Loki labels are `service`, `site`, `env`, and `level`.
 
+`site` and `env` on the edge series come from `SITE` and `ENV` in `edge/.env`. The missing-telemetry alert still names `edge-store-01`, so that value has to stay until a second site is added.
+
 Expected active series from one Pi is a few hundred, not tens of thousands. `prometheus_tsdb_head_series` on the dashboard is the number to watch. If it climbs past roughly 2,000, stop and find the new label before raising the memory limit.
 
 Timestamps are UTC in the log lines and in Prometheus. Grafana displays the browser zone, so a laptop in `Asia/Jakarta` shows WIB. The Pi timezone can be WIB for the human; it must still sync NTP, because clock skew is what makes remote write reject samples.

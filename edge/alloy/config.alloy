@@ -85,8 +85,8 @@ prometheus.remote_write "gcp" {
 	}
 
 	external_labels = {
-		site = "edge-store-01",
-		env  = "lab",
+		site = sys.env("SITE"),
+		env  = sys.env("ENV"),
 	}
 
 	// A home-internet outage shorter than max_keepalive_time is replayed.
@@ -127,8 +127,8 @@ loki.process "checkout" {
 
 	stage.static_labels {
 		values = {
-			site    = "edge-store-01",
-			env     = "lab",
+			site    = sys.env("SITE"),
+			env     = sys.env("ENV"),
 			service = "checkout-edge",
 		}
 	}
